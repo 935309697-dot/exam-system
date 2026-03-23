@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小卓女子健身教练培训考核系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            -webkit-text-size-adjust: 100%;
+        }
+        @media (max-width: 600px) {
+            .container { max-width: 100% !important; border-radius: 10px !important; }
+            .header { padding: 20px 15px !important; }
+            .header h1 { font-size: 20px !important; }
+            .content { padding: 20px 15px !important; }
+            .question-text { font-size: 17px !important; }
+            .option { font-size: 15px !important; padding: 12px 15px !important; }
+            .btn { padding: 12px 25px !important; font-size: 16px !important; }
+            .progress-bar { width: 120px !important; }
+            .navigation { flex-wrap: wrap; gap: 10px; }
+            .form-group input { font-size: 16px !important; }
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { margin-bottom: 10px; font-size: 26px; }
+        .timer {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 20px;
+            border-radius: 25px;
+            display: inline-block;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .timer.warning { background: rgba(255,100,100,0.8); animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        .content { padding: 40px; }
+        .start-screen, .result-screen { text-align: center; padding: 40px 20px; }
+        .start-screen h2, .result-screen h2 { color: #667eea; margin-bottom: 20px; }
+        .start-screen p, .result-screen p { color: #666; margin-bottom: 15px; line-height: 1.8; }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin: 10px;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(102,126,234,0.4); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-secondary { background: #f0f0f0; color: #666; }
+        .btn-danger { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .question-container { display: none; }
+        .question-container.active { display: block; }
+        .question-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .question-number { font-size: 18px; color: #667eea; font-weight: bold; }
+        .module-tag { background: #667eea; color: white; padding: 5px 15px; border-radius: 20px; font-size: 14px; }
+        .question-text { font-size: 20px; line-height: 1.8; color: #333; margin-bottom: 30px; min-height: 80px; }
+        .options { margin-bottom: 30px; }
+        .option {
+            display: block;
+            padding: 15px 20px;
+            margin-bottom: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+        .option:hover { border-color: #667eea; background: #f8f9ff; }
+        .option.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, rgba(102,126,234,0.1) 0%, rgba(118,75,162,0.1) 100%);
+            font-weight: bold;
+        }
+        .option input { margin-right: 15px; }
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+        .progress { color: #666; font-size: 14px; }
+        .progress-bar {
+            width: 200px;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin: 0 15px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+        .result-screen .score { font-size: 60px; font-weight: bold; color: #667eea; margin: 30px 0; }
+        .result-screen .score.excellent { color: #4CAF50; }
+        .result-screen .score.good { color: #2196F3; }
+        .result-screen .score.pass { color: #FF9800; }
+        .result-screen .score.fail { color: #f5576c; }
+        .result-details {
+            text-align: left;
+            max-width: 600px;
+            margin: 30px auto;
+            background: #f8f9ff;
+            padding: 30px;
+            border-radius: 15px;
+        }
+        .result-details h3 { color: #667eea; margin-bottom: 20px; }
+        .module-result { margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #e0e0e0; }
+        .module-result:last-child { border-bottom: none; }
+        .module-result h4 { color: #333; margin-bottom: 10px; }
+        .module-result p { color: #666; font-size: 14px; }
+        .hidden { display: none !important; }
+        .confirm-modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .confirm-modal.show { display: flex; }
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 400px;
+        }
+        .modal-content h3 { color: #667eea; margin-bottom: 20px; }
+        .modal-content p { color: #666; margin-bottom: 30px; }
+        .modal-buttons { display: flex; justify-content: center; gap: 15px; }
+        .form-container { max-width: 500px; margin: 0 auto; padding: 30px 20px; }
+        .form-group { margin-bottom: 25px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 8px; color: #333; font-weight: bold; font-size: 16px; }
+        .form-group input { width: 100%; padding: 15px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 16px; transition: border-color 0.3s; }
+        .form-group input:focus { outline: none; border-color: #667eea; }
+        .form-group input::placeholder { color: #999; }
+        .student-info-display { background: linear-gradient(135deg, rgba(102,126,234,0.1) 0%, rgba(118,75,162,0.1) 100%); padding: 20px; border-radius: 15px; margin-bottom: 25px; border: 2px solid #667eea; }
+        .student-info-display p { margin: 8px 0; font-size: 16px; color: #333; }
+        .student-info-display strong { color: #667eea; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏋️ 小卓女子健身教练培训考核系统</h1>
+            <div class="timer" id="timer">⏱️ 90:00</div>
+        </div>
+        <div class="content">
+            <div class="start-screen" id="startScreen">
+                <h2>欢迎参加小卓女子健身教练培训考核</h2>
+                <p>📚 考试共 6 个模块，总计 120 道题</p>
+                <p>⏱️ 考试时间：90 分钟</p>
+                <p>✅ 每题 1 分，满分 120 分，<strong style="color: #f5576c;">96 分及格（80%）</strong></p>
+                <p style="color: #f5576c; font-weight: bold;">⚠️ 交卷后将无法修改答案！</p>
+                <div class="form-container">
+                    <div class="form-group">
+                        <label for="cityInput">📍 城市</label>
+                        <input type="text" id="cityInput" placeholder="请输入您所在的城市，例如：北京" maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="nameInput">👤 姓名</label>
+                        <input type="text" id="nameInput" placeholder="请输入您的姓名" maxlength="20">
+                    </div>
+                </div>
+                <button class="btn" onclick="startExam()" id="startBtn">开始考试</button>
+            </div>
+            <div class="question-container" id="questionContainer">
+                <div class="student-info-display" id="studentInfoDisplay">
+                    <p><strong>📍 城市：</strong><span id="displayCity"></span></p>
+                    <p><strong>👤 姓名：</strong><span id="displayName"></span></p>
+                </div>
+                <div class="question-info">
+                    <span class="question-number" id="questionNumber">第 1 题</span>
+                    <span class="module-tag" id="moduleTag">模块一</span>
+                </div>
+                <div class="question-text" id="questionText">题目内容加载中...</div>
+                <div class="options" id="optionsContainer"></div>
+                <div class="navigation">
+                    <button class="btn btn-secondary" id="prevBtn" onclick="prevQuestion()">← 上一题</button>
+                    <div class="progress">
+                        进度：<span id="currentNum">1</span>/<span id="totalNum">120</span>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill" style="width: 0.8%"></div>
+                        </div>
+                    </div>
+                    <button class="btn" id="nextBtn" onclick="nextQuestion()">下一题 →</button>
+                </div>
+                <div style="text-align: center; margin-top: 30px;">
+                    <button class="btn btn-danger" onclick="showSubmitConfirm()">📤 交卷</button>
+                </div>
+            </div>
+            <div class="result-screen hidden" id="resultScreen">
+                <h2>🎉 考核完成！</h2>
+                <div class="student-info-display" style="display: inline-block; text-align: left; min-width: 250px;">
+                    <p><strong>📍 城市：</strong><span id="resultCity"></span></p>
+                    <p><strong>👤 姓名：</strong><span id="resultName"></span></p>
+                </div>
+                <div class="score" id="scoreDisplay">0</div>
+                <p id="scoreMessage"></p>
+                <div class="result-details" id="resultDetails">
+                    <h3>📊 详细成绩</h3>
+                    <div id="moduleResults"></div>
+                </div>
+                <button class="btn" onclick="location.reload()">🔄 重新考核</button>
+            </div>
+        </div>
+    </div>
+    <div class="confirm-modal" id="confirmModal">
+        <div class="modal-content">
+            <h3>确认交卷？</h3>
+            <p id="confirmMessage">还有 0 道题未作答，确定要交卷吗？</p>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="hideSubmitConfirm()">继续答题</button>
+                <button class="btn btn-danger" onclick="submitExam()">确认交卷</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const questionsData = [
+            {id:1,module:"模块一",text:"小卓女子健身馆的使命是？",options:{A:"让运动变得更简单",B:"让人类通过科学运动更健康",C:"成为世界第一健身品牌",D:"帮助所有人减肥"},answer:"B"},
+            {id:2,module:"模块一",text:"小卓女子健身馆的愿景是？",options:{A:"成为全球最大的健身连锁",B:"让每个人都能运动",C:"成为中国健身私教领导品牌",D:"开 1000 家门店"},answer:"C"},
+            {id:3,module:"模块一",text:"以下哪项不属于小卓的四大价值观？",options:{A:"客户第一",B:"热情真诚",C:"追求利润",D:"合作共赢"},answer:"C"},
+            {id:4,module:"模块一",text:"小卓的执教口号是？",options:{A:"专业、认真、负责",B:"声音大、指令清、有激情",C:"安全第一、效果第二",D:"快乐运动、健康成长"},answer:"B"},
+            {id:5,module:"模块一",text:"小卓核心产品一线城市首月 1V4 私教小团课的月度优惠套餐价格是？",options:{A:"599 元",B:"699 元",C:"799 元",D:"899 元"},answer:"C"},
+            {id:6,module:"模块一",text:"女性生理周期中，哪个阶段是黄金训练窗口？",options:{A:"月经期（第 1-5 天）",B:"卵泡期（第 6-13 天）",C:"排卵期（第 14 天左右）",D:"黄体期（第 15-28 天）"},answer:"B"},
+            {id:7,module:"模块一",text:"不属于男生形象管理标准的是？",options:{A:"每天上班必须使用发泥/胶将头发向后向上抓起",B:"男士每天必须剃胡须",C:"保持指甲不超过 1 厘米无泥沟",D:"刚睡醒的乱发来不及搭理就先戴个帽子"},answer:"D"},
+            {id:8,module:"模块一",text:"客户全生命周期管理中，第二阶段的重点核心目标是？",options:{A:"不再焦虑运动",B:"学会正确的动作模式",C:"身材线条感更明显",D:"燃烧更多热量"},answer:"B"},
+            {id:9,module:"模块一",text:"不属于女生形象管理标准的是？",options:{A:"选择提升气色的色号（豆沙/珊）禁忌大红唇或荧光色",B:"均匀肤色拒绝假白",C:"高马尾或利落的丸子头不要刘海散落遮挡视线",D:"刚睡醒的乱发来不及搭理就先戴个帽子"},answer:"D"},
+            {id:10,module:"模块一",text:"小卓司歌第一句是什么？",options:{A:"告别自己惆怅无奈命运自己来安排",B:"告别昨天惆怅无奈命运自己来安排",C:"告别自己惆怅无奈命运自己来安排",D:"告别昨天惆怅满志命运自己来安排"},answer:"B"},
+            {id:11,module:"模块一",text:"女性经期运动，月经期第 3 天后的训练建议是？",options:{A:"完全休息",B:"只进行舒缓拉伸",C:"可以开始高强度训练",D:"仅进行瑜伽"},answer:"A"},
+            {id:12,module:"模块一",text:"黄体期的身体特点是？",options:{A:"雌激素最高",B:"孕酮占主导、体温升高",C:"疼痛耐受力最强",D:"胰岛素敏感性最高"},answer:"B"},
+            {id:13,module:"模块一",text:"不属于服务三字经？",options:{A:"见到客户必须起身",B:"与客户有眼神交流",C:"双手递水",D:"上课忙来不及打招呼可以不用理睬"},answer:"D"},
+            {id:14,module:"模块一",text:"客户全生命周期第一阶段建议预约频率是？",options:{A:"每周 1 次",B:"每周 2-3 次",C:"每周 4 次",D:"每天 1 次"},answer:"B"},
+            {id:15,module:"模块一",text:"卵泡期的营养建议是？",options:{A:"补铁",B:"高碳水利用",C:"蛋白质加倍",D:"抗水肿"},answer:"B"},
+            {id:16,module:"模块一",text:"小卓四大主题课程不包括？",options:{A:"蜜桃臀超模腿",B:"直角肩蝴蝶背",C:"增肌大重量",D:"燃脂炸弹"},answer:"C"},
+            {id:17,module:"模块一",text:"企业文化背诵考核内容包括？",options:{A:"使命愿景价值观",B:"只有使命",C:"只有愿景",D:"不需要背诵"},answer:"A"},
+            {id:18,module:"模块一",text:"不符合引导客户带路标准的？",options:{A:"侧前方引路",B:"五指并拢",C:"与客户保持半步距离",D:"用手指一下更衣室让客户自己过去就行"},answer:"D"},
+            {id:19,module:"模块一",text:"月经期的训练强度建议是？",options:{A:"非常高强度",B:"中高强度",C:"非常低强度或休息",D:"不限制"},answer:"C"},
+            {id:20,module:"模块一",text:"服务三字经送客户？",options:{A:"没课时送客户到门口",B:"注目 3 秒后再回",C:"给客户感受期待下次再见",D:"让客户/总部同事自行离开即可"},answer:"D"},
+            {id:21,module:"模块二",text:"臀大肌的主要功能是？",options:{A:"髋关节伸展、外旋、内收",B:"髋关节屈曲",C:"膝关节屈曲",D:"踝关节跖屈"},answer:"A"},
+            {id:22,module:"模块二",text:"六种常见女性臀型问题不包括？",options:{A:"扁平臀",B:"下垂臀",C:"肌肉臀",D:"假胯宽"},answer:"C"},
+            {id:23,module:"模块二",text:"蜜桃臀 1V4 课程完整流程（55 分钟）中，正式力量训练时间约为？",options:{A:"20 分钟左右",B:"30 分钟左右",C:"40 分钟左右",D:"50 分钟左右"},answer:"B"},
+            {id:24,module:"模块二",text:"针对假胯宽臀型，推荐的解决方案是？",options:{A:"蛙式臀推",B:"螃蟹步、器械外展",C:"上臀单腿硬拉",D:"俯身后蹬"},answer:"B"},
+            {id:25,module:"模块二",text:"臀中小肌最好的孤立激活动作是？",options:{A:"杠铃臀冲",B:"哈克深蹲",C:"蚌式开合",D:"深蹲"},answer:"C"},
+            {id:26,module:"模块二",text:"1V4 课程中，4 组主训练后休息时间为？",options:{A:"0-30 秒",B:"60-90 秒",C:"90-120 秒",D:"120 秒以上"},answer:"B"},
+            {id:27,module:"模块二",text:"臀腿肌肉解剖中，腘绳肌位于？",options:{A:"大腿前侧",B:"大腿后侧",C:"臀部",D:"小腿"},answer:"B"},
+            {id:28,module:"模块二",text:"针对扁平臀（也叫 H 臀）的解决方案是？",options:{A:"蛙式臀推、俯身后蹬",B:"螃蟹步",C:"上臀单腿硬拉",D:"泡沫轴放松"},answer:"A"},
+            {id:29,module:"模块二",text:"力量训练进退阶原则中，单腿到双腿属于？",options:{A:"进阶",B:"退阶",C:"保持不变",D:"视情况"},answer:"B"},
+            {id:30,module:"模块二",text:"热身激活模块不包括？",options:{A:"泡沫轴放松",B:"动态伸展",C:"臀肌激活",D:"静态拉伸"},answer:"D"},
+            {id:31,module:"模块二",text:"臀大肌位于？",options:{A:"骨盆后侧",B:"骨盆前侧",C:"大腿内侧",D:"腰部"},answer:"A"},
+            {id:32,module:"模块二",text:"针对 A 型臀（侧面凹陷）的解决方案是？",options:{A:"蛙式臀推",B:"上臀单腿硬拉、负重侧卧抬腿",C:"螃蟹步",D:"泡沫轴放松"},answer:"B"},
+            {id:33,module:"模块二",text:"拉伸放松每侧建议时长是？",options:{A:"5-10 秒",B:"10-15 秒",C:"15-30 秒",D:"60 秒以上"},answer:"C"},
+            {id:34,module:"模块二",text:"开心挑战的定义是？",options:{A:"力量训练",B:"能量代谢训练",C:"拉伸训练",D:"休息"},answer:"B"},
+            {id:35,module:"模块二",text:"股四头肌的功能是？",options:{A:"髋屈、膝伸",B:"髋伸、膝屈",C:"踝跖屈",D:"肩内收"},answer:"A"},
+            {id:36,module:"模块二",text:"针对 H 臀（方形）的解决方案是？",options:{A:"填充凹陷 + 下臀弱训练",B:"螃蟹步",C:"上臀单腿硬拉",D:"蛙式臀推"},answer:"A"},
+            {id:37,module:"模块二",text:"课前准备中，道具准备时间是？",options:{A:"30 秒",B:"60 秒",C:"90 秒",D:"120 秒"},answer:"B"},
+            {id:38,module:"模块二",text:"开场自我介绍建议时长是？",options:{A:"30 秒内",B:"60-90 秒",C:"90 秒以上",D:"120 秒以上"},answer:"B"},
+            {id:39,module:"模块二",text:"女性特殊问题解决方案包括？",options:{A:"哺乳期肩颈问题",B:"经期运动调整",C:"更年期骨质疏松预防",D:"以上都是"},answer:"D"},
+            {id:40,module:"模块二",text:"6 人正式训练时教练指导走线是？",options:{A:"先随机 2 次计时指导再 A-B-C-C-B-A",B:"先随机 1 次计时指导再 A-B-C-C-B-A",C:"先随机 1 次计时指导再 A-B-C-A-B-C",D:"先随机 2 次计时指导再 A-B-C-A-B-C"},answer:"A"},
+            {id:41,module:"模块三",text:"背阔肌的主要功能是？",options:{A:"肩外展",B:"肩内收、伸展、内旋",C:"肩胛骨上提",D:"肘屈曲"},answer:"B"},
+            {id:42,module:"模块三",text:"五种常见女性肩背问题不包括？",options:{A:"圆肩驼背",B:"头前引",C:"大腿粗壮",D:"手臂拜拜肉"},answer:"C"},
+            {id:43,module:"模块三",text:"斜方肌分为哪三部分？",options:{A:"左中右",B:"上中下",C:"前后中",D:"内外深层"},answer:"B"},
+            {id:44,module:"模块三",text:"针对圆肩驼背的训练方案是？",options:{A:"强化上斜方肌",B:"强化中下斜方肌、菱形肌",C:"只进行有氧",D:"避免上肢训练"},answer:"B"},
+            {id:45,module:"模块三",text:"关于女性练胸肌，正确的是？",options:{A:"会让胸部变小",B:"不应该练",C:"会让胸部更紧致挺拔",D:"只适合男性"},answer:"C"},
+            {id:46,module:"模块三",text:"肩袖肌群不包括？",options:{A:"冈上肌",B:"冈下肌",C:"胸大肌",D:"肩胛下肌"},answer:"C"},
+            {id:47,module:"模块三",text:"高位下拉的进阶方式是？",options:{A:"减少重量",B:"增加重量、单臂交替",C:"缩短幅度",D:"加快速度"},answer:"B"},
+            {id:48,module:"模块三",text:"辅训动作的主要目的是？",options:{A:"休息",B:"保持心率、提高减脂效果",C:"增加趣味",D:"节省精力"},answer:"B"},
+            {id:49,module:"模块三",text:"背阔肌位于？",options:{A:"背部两侧",B:"胸前",C:"肩部",D:"手臂"},answer:"A"},
+            {id:50,module:"模块三",text:"针对手臂拜拜肉的训练重点是？",options:{A:"背阔肌",B:"肱三头肌",C:"肱二头肌",D:"斜方肌"},answer:"B"},
+            {id:51,module:"模块三",text:"菱形肌的功能是？",options:{A:"肩胛骨回缩",B:"肩内收",C:"肘伸展",D:"肩外展"},answer:"A"},
+            {id:52,module:"模块三",text:"肩颈酸痛的原因包括？",options:{A:"肌肉紧张",B:"姿势不良",C:"压力大",D:"以上都是"},answer:"D"},
+            {id:53,module:"模块三",text:"热身激活模块中，背肌激活的目的是？",options:{A:"让背部疲劳",B:"唤醒背部、重建神经肌肉连接",C:"增加难度",D:"减少时间"},answer:"B"},
+            {id:54,module:"模块三",text:"俯身划船属于哪种训练动作？",options:{A:"推",B:"拉",C:"蹲",D:"跳"},answer:"B"},
+            {id:55,module:"模块三",text:"面拉动作主要训练？",options:{A:"背阔肌",B:"肩袖肌群、中下斜方",C:"肱二头肌",D:"胸大肌"},answer:"B"},
+            {id:56,module:"模块三",text:"训练前静力拉伸的影响是？",options:{A:"提升力量",B:"可能抑制力量输出 5-10%",C:"无影响",D:"提升爆发力"},answer:"B"},
+            {id:57,module:"模块三",text:"直角肩课程中，动态伸展时间是？",options:{A:"60 秒",B:"120 秒",C:"180 秒",D:"240 秒"},answer:"A"},
+            {id:58,module:"模块三",text:"神经激活的原则是？",options:{A:"高强度多次数",B:"低中强度、少次数、快节奏",C:"静态保持",D:"长时间"},answer:"B"},
+            {id:59,module:"模块三",text:"女性特殊问题中，哺乳期应注意？",options:{A:"大重量训练",B:"避免过重训练、注重姿势",C:"不训练",D:"只练有氧"},answer:"B"},
+            {id:60,module:"模块三",text:"4 人正式训练时指导动线？",options:{A:"随机指导",B:"A-B-B-A-A-B-B-A",C:"A-B-C-D-D-C-B-A",D:"先随机后 ABCCBA"},answer:"B"},
+            {id:61,module:"模块四",text:"腹直肌的主要功能是？",options:{A:"脊柱伸展",B:"脊柱屈曲、侧屈、骨盆后倾",C:"增加腹内压",D:"脊柱旋转"},answer:"B"},
+            {id:62,module:"模块四",text:"腹直肌分离超过多少厘米需要重视？",options:{A:"1 厘米",B:"2 厘米",C:"3 厘米",D:"5 厘米"},answer:"B"},
+            {id:63,module:"模块四",text:"腹横肌位于腹部？",options:{A:"最表层",B:"中间层",C:"最深层",D:"腹直肌外侧"},answer:"C"},
+            {id:64,module:"模块四",text:"针对骨盆前倾的解决方案是？",options:{A:"强化髋屈肌",B:"强化腹直肌、臀大肌，拉伸髂腰肌",C:"只进行有氧",D:"避免核心训练"},answer:"B"},
+            {id:65,module:"模块四",text:"深层核心肌群最佳训练动作是？",options:{A:"仰卧起坐",B:"俄罗斯转体",C:"平板支撑",D:"仰卧举腿"},answer:"C"},
+            {id:66,module:"模块四",text:"腹外斜肌的功能是？",options:{A:"脊柱屈、侧屈、对侧旋转",B:"脊柱伸展",C:"增加腹内压",D:"骨盆稳定"},answer:"A"},
+            {id:67,module:"模块四",text:"关于腹直肌分离，正确的是？",options:{A:"可立即仰卧起坐",B:"2-3 厘米不可进行躯干弯曲旋转",C:"大于 5 厘米才就医",D:"会自然恢复"},answer:"B"},
+            {id:68,module:"模块四",text:"核心激活的主要目的是？",options:{A:"让腹部疲劳",B:"建立稳定支撑、保护腰椎",C:"增加难度",D:"减少时间"},answer:"B"},
+            {id:69,module:"模块四",text:"竖脊肌的功能是？",options:{A:"脊柱屈曲",B:"脊柱伸展、稳定",C:"脊柱旋转",D:"骨盆后倾"},answer:"B"},
+            {id:70,module:"模块四",text:"针对下背痛的解决方案是？",options:{A:"强化深层核心",B:"避免所有训练",C:"只进行有氧",D:"大重量硬拉"},answer:"A"},
+            {id:71,module:"模块四",text:"腹内斜肌的功能是？",options:{A:"脊柱屈、同侧旋转",B:"对侧旋转",C:"脊柱伸展",D:"骨盆稳定"},answer:"A"},
+            {id:72,module:"模块四",text:"产后腹部松弛的训练原则是？",options:{A:"立即高强度",B:"循序渐进、先修复分离",C:"避免训练",D:"只练有氧"},answer:"B"},
+            {id:73,module:"模块四",text:"多裂肌的功能是？",options:{A:"脊柱分段稳定性",B:"脊柱屈曲",C:"骨盆后倾",D:"腹内压"},answer:"A"},
+            {id:74,module:"模块四",text:"经期腹部不适的训练调整是？",options:{A:"增加强度",B:"调整强度、避免过度核心压迫",C:"不训练",D:"只练上肢"},answer:"B"},
+            {id:75,module:"模块四",text:"核心训练进退阶中，跪姿下劈到站姿下劈属于？",options:{A:"退阶",B:"进阶",C:"不变",D:"视情况"},answer:"B"},
+            {id:76,module:"模块四",text:"腰方肌的功能是？",options:{A:"脊柱侧屈、骨盆稳定",B:"脊柱屈曲",C:"脊柱伸展",D:"腹内压"},answer:"A"},
+            {id:77,module:"模块四",text:"腹直肌分离训练不建议？",options:{A:"90/90 呼吸训练",B:"仰卧死虫",C:"卷腹",D:"平板支撑"},answer:"C"},
+            {id:78,module:"模块四",text:"腹横肌无力会导致？",options:{A:"腰围大",B:"胸部变小",C:"手臂变粗",D:"腿部变短"},answer:"A"},
+            {id:79,module:"模块四",text:"关于马甲线，正确的是？",options:{A:"只练腹肌就有",B:"体脂足够低才能凸显",C:"不需要训练",D:"只靠饮食"},answer:"B"},
+            {id:80,module:"模块四",text:"拉伸放松在核心训练后？",options:{A:"不推荐",B:"强烈推荐",C:"可选",D:"只早上"},answer:"B"},
+            {id:81,module:"模块五",text:"减脂的基本原理是？",options:{A:"热量平衡",B:"热量缺口（消耗>摄入）",C:"热量盈余",D:"只控制饮食"},answer:"B"},
+            {id:82,module:"模块五",text:"EPOC 是指？",options:{A:"基础代谢率",B:"最大心率",C:"运动后过量氧耗",D:"脂肪氧化窗口"},answer:"C"},
+            {id:83,module:"模块五",text:"运动中水分补充建议，每小时？",options:{A:"200ml",B:"300ml",C:"500ml",D:"1000ml"},answer:"C"},
+            {id:84,module:"模块五",text:"卡氏公式计算心率区间是？",options:{A:"最大心率×强度%",B:"(最大心率 - 静息心率)×强度%+静息心率",C:"220-年龄",D:"静息心率×强度%"},answer:"B"},
+            {id:85,module:"模块五",text:"减脂期蛋白质摄入建议是？",options:{A:"0.8-1.0g/kg",B:"1.6-2.2g/kg",C:"3.0-4.0g/kg",D:"不需要"},answer:"B"},
+            {id:86,module:"模块五",text:"燃脂炸弹四大支柱不包括？",options:{A:"位移",B:"升高降低重心",C:"推和拉",D:"静态拉伸"},answer:"D"},
+            {id:87,module:"模块五",text:"训练前静力拉伸的影响是？",options:{A:"提升力量",B:"可能抑制力量 5-10%",C:"无影响",D:"提升爆发力"},answer:"B"},
+            {id:88,module:"模块五",text:"脂肪氧化窗口是指？",options:{A:"训练前",B:"中低强度运动 30 分钟后",C:"训练后",D:"睡觉时"},answer:"B"},
+            {id:89,module:"模块五",text:"基础代谢率 BMR 是指？",options:{A:"运动消耗",B:"维持生命所需最低热量",C:"食物热量",D:"每日总消耗"},answer:"B"},
+            {id:90,module:"模块五",text:"有氧能力是指？",options:{A:"最大力量",B:"身体利用氧气产生能量的能力",C:"柔韧性",D:"爆发力"},answer:"B"},
+            {id:91,module:"模块五",text:"运动中每 15-20 分钟补水？",options:{A:"50ml",B:"100ml",C:"150-200ml",D:"500ml"},answer:"C"},
+            {id:92,module:"模块五",text:"心率区间划分依据是？",options:{A:"年龄",B:"最大心率百分比",C:"体重",D:"身高"},answer:"B"},
+            {id:93,module:"模块五",text:"热身模块不包括？",options:{A:"动态伸展",B:"核心激活",C:"神经激活",D:"静态拉伸"},answer:"D"},
+            {id:94,module:"模块五",text:"开心挑战时间建议是？",options:{A:"35-45 秒",B:"60 秒",C:"90 秒",D:"120 秒"},answer:"A"},
+            {id:95,module:"模块五",text:"营养与运动配合中，碳水化合物时机是？",options:{A:"睡前",B:"训练前后适量补充",C:"不摄入",D:"只早上"},answer:"B"},
+            {id:96,module:"模块五",text:"女性特殊营养需求关注？",options:{A:"铁、钙、维生素 D",B:"只蛋白质",C:"只碳水",D:"只脂肪"},answer:"A"},
+            {id:97,module:"模块五",text:"四大支柱中，位移是指？",options:{A:"静态动作",B:"单腿动作、重心移动",C:"推的动作",D:"拉的动作"},answer:"B"},
+            {id:98,module:"模块五",text:"燃脂炸弹课程重点是？",options:{A:"力量",B:"心肺功能、高效减脂",C:"柔韧",D:"平衡"},answer:"B"},
+            {id:99,module:"模块五",text:"训练后拉伸建议是？",options:{A:"不推荐",B:"强烈推荐",C:"可选",D:"只早上"},answer:"B"},
+            {id:100,module:"模块五",text:"减脂过程中应关注？",options:{A:"只关注体重",B:"体脂率",C:"只关注饮食",D:"不关注数据"},answer:"B"},
+            {id:101,module:"模块六",text:"沟通鼓励技巧中，过程鼓励的高级话术是？",options:{A:"你做得很好",B:"坚持住",C:"最后 10 秒感受臀部灼烧感",D:"你会变瘦"},answer:"C"},
+            {id:102,module:"模块六",text:"谈单基础原则不包括？",options:{A:"需求挖掘",B:"痛点放大",C:"快速成交",D:"价值传递"},answer:"C"},
+            {id:103,module:"模块六",text:"减脂客户第一阶段目标是？",options:{A:"快速减重 10 斤",B:"建立运动习惯、改善代谢",C:"练出马甲线",D:"参加比赛"},answer:"B"},
+            {id:104,module:"模块六",text:"体测解读技巧错误的是？",options:{A:"与同龄标准对比",B:"与上次数据对比",C:"指出所有问题越多越好",D:"转化为可解决目标"},answer:"C"},
+            {id:105,module:"模块六",text:"会员社群运营内容规划建议是？",options:{A:"每天 10 条",B:"每周 2-3 次训练提醒、1 次营养分享",C:"只发课程",D:"从不发"},answer:"B"},
+            {id:106,module:"模块六",text:"首月续费谈单时机是？",options:{A:"第一周",B:"第二周（需演练）",C:"课程结束后",D:"从不"},answer:"B"},
+            {id:107,module:"模块六",text:"课程设计差异化服务，新手客户应该？",options:{A:"增加强度",B:"简化动作、强调基础",C:"定制替代",D:"额外关注"},answer:"B"},
+            {id:108,module:"模块六",text:"客户全生命周期第四阶段是？",options:{A:"身体适应期",B:"动作学习期",C:"能力提升期",D:"成果展示期"},answer:"D"},
+            {id:109,module:"模块六",text:"塑形客户第一阶段是？",options:{A:"姿态调整、神经激活",B:"肌肉塑形",C:"线条强化",D:"减脂"},answer:"A"},
+            {id:110,module:"模块六",text:"不符合触碰礼仪 SOP 的是？",options:{A:"触碰客户前获得许可",B:"用手掌侧缘或手背引导",C:"禁止用指间戳",D:"与客户关系好可以触碰客户胸、臀部位"},answer:"D"},
+            {id:111,module:"模块六",text:"情绪价值提供包括？",options:{A:"训练前了解状态",B:"训练中观察情绪",C:"训练后肯定进步",D:"以上都是"},answer:"D"},
+            {id:112,module:"模块六",text:"客户抱怨处理原则是？",options:{A:"先倾听再解决",B:"直接解释",C:"忽略",D:"争辩"},answer:"A"},
+            {id:113,module:"模块六",text:"体测流程不包括？",options:{A:"准备阶段",B:"测量阶段",C:"解读阶段",D:"销售阶段"},answer:"D"},
+            {id:114,module:"模块六",text:"会员关怀体系包括？",options:{A:"生日关怀",B:"训练里程碑",C:"困难时期支持",D:"以上都是"},answer:"D"},
+            {id:115,module:"模块六",text:"课程差异化服务中，进阶客户应该？",options:{A:"简化动作",B:"增加强度、强调细节",C:"定制替代",D:"额外关注"},answer:"B"},
+            {id:116,module:"模块六",text:"客户缺席时的高情商追问是？",options:{A:"质问",B:"关心共情锁定补课",C:"忽略",D:"批评"},answer:"B"},
+            {id:117,module:"模块六",text:"周复盘内容包括？",options:{A:"训练强度",B:"出勤频次",C:"饮食作息",D:"以上都是"},answer:"D"},
+            {id:118,module:"模块六",text:"续卡谈单前需要？",options:{A:"直接谈",B:"提前演练",C:"不准备",D:"忽略"},answer:"B"},
+            {id:119,module:"模块六",text:"客户拒绝后应？",options:{A:"区别对待",B:"保持积极热情服务",C:"不再联系",D:"批评"},answer:"B"},
+            {id:120,module:"模块六",text:"持续学习机制包括？",options:{A:"月度技能通关更新",B:"季度通关考核",C:"门店内训",D:"以上都是"},answer:"D"}
+        ];
+        let currentQuestionIndex = 0;
+        let userAnswers = new Array(questionsData.length).fill(null);
+        let examStartTime = null;
+        let timerInterval = null;
+        let studentName = '';
+        let studentCity = '';
+        const examDuration = 90 * 60 * 1000;
+        const PASS_SCORE = 96;
+        function startExam() {
+            const cityInput = document.getElementById('cityInput');
+            const nameInput = document.getElementById('nameInput');
+            studentCity = cityInput.value.trim();
+            studentName = nameInput.value.trim();
+            if (!studentCity || !studentName) { alert('请填写城市和姓名后再开始考试！'); return; }
+            document.getElementById('displayCity').textContent = studentCity;
+            document.getElementById('displayName').textContent = studentName;
+            document.getElementById('resultCity').textContent = studentCity;
+            document.getElementById('resultName').textContent = studentName;
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('questionContainer').classList.add('active');
+            examStartTime = Date.now();
+            startTimer();
+            renderQuestion();
+        }
+        function startTimer() {
+            timerInterval = setInterval(function() {
+                const elapsed = Date.now() - examStartTime;
+                const remaining = examDuration - elapsed;
+                if (remaining <= 0) { clearInterval(timerInterval); submitExam(); return; }
+                const minutes = Math.floor(remaining / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                const timerEl = document.getElementById('timer');
+                timerEl.textContent = '⏱️ ' + minutes.toString().padStart(2, '0') + ':' + seconds.toString().padStart(2, '0');
+                if (remaining <= 5 * 60 * 1000) { timerEl.classList.add('warning'); }
+            }, 1000);
+        }
+        function renderQuestion() {
+            const question = questionsData[currentQuestionIndex];
+            document.getElementById('questionNumber').textContent = '第 ' + question.id + ' 题';
+            document.getElementById('moduleTag').textContent = question.module;
+            document.getElementById('currentNum').textContent = question.id;
+            document.getElementById('totalNum').textContent = questionsData.length;
+            const progress = ((currentQuestionIndex + 1) / questionsData.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('questionText').textContent = question.text;
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            const opts = ['A', 'B', 'C', 'D'];
+            for (let i = 0; i < opts.length; i++) {
+                const opt = opts[i];
+                const optionEl = document.createElement('label');
+                optionEl.className = 'option';
+                if (userAnswers[currentQuestionIndex] === opt) { optionEl.classList.add('selected'); }
+                optionEl.innerHTML = '<input type="radio" name="answer" value="' + opt + '" ' + (userAnswers[currentQuestionIndex] === opt ? 'checked' : '') + ' onchange="selectAnswer(\'' + opt + '\')"><strong>' + opt + '.</strong> ' + question.options[opt];
+                optionsContainer.appendChild(optionEl);
+            }
+            document.getElementById('prevBtn').disabled = currentQuestionIndex === 0;
+            document.getElementById('nextBtn').textContent = currentQuestionIndex === questionsData.length - 1 ? '交卷 →' : '下一题 →';
+        }
+        function selectAnswer(option) {
+            userAnswers[currentQuestionIndex] = option;
+            const opts = document.querySelectorAll('.option');
+            for (let i = 0; i < opts.length; i++) {
+                opts[i].classList.remove('selected');
+                if (opts[i].querySelector('input').value === option) { opts[i].classList.add('selected'); }
+            }
+        }
+        function prevQuestion() { if (currentQuestionIndex > 0) { currentQuestionIndex--; renderQuestion(); } }
+        function nextQuestion() { if (currentQuestionIndex < questionsData.length - 1) { currentQuestionIndex++; renderQuestion(); } else { showSubmitConfirm(); } }
+        function showSubmitConfirm() {
+            const unanswered = userAnswers.filter(function(a) { return a === null; }).length;
+            document.getElementById('confirmMessage').textContent = unanswered > 0 ? '还有 ' + unanswered + ' 道题未作答，确定要交卷吗？' : '所有题目已完成，确定要交卷吗？';
+            document.getElementById('confirmModal').classList.add('show');
+        }
+        function hideSubmitConfirm() { document.getElementById('confirmModal').classList.remove('show'); }
+        function submitExam() {
+            hideSubmitConfirm();
+            clearInterval(timerInterval);
+            let totalScore = 0;
+            const moduleResults = {};
+            const moduleNames = ['模块一','模块二','模块三','模块四','模块五','模块六'];
+            for (let i = 0; i < 6; i++) { moduleResults[i + 1] = { name: moduleNames[i], correct: 0, total: 20 }; }
+            for (let i = 0; i < questionsData.length; i++) {
+                if (userAnswers[i] === questionsData[i].answer) {
+                    totalScore++;
+                    const moduleIdx = Math.floor(i / 20) + 1;
+                    moduleResults[moduleIdx].correct++;
+                }
+            }
+            showResult(totalScore, moduleResults);
+        }
+        function showResult(score, moduleResults) {
+            document.getElementById('questionContainer').classList.remove('active');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            const scoreEl = document.getElementById('scoreDisplay');
+            const scoreMessage = document.getElementById('scoreMessage');
+            let currentScore = 0;
+            const scoreInterval = setInterval(function() {
+                if (currentScore >= score) { clearInterval(scoreInterval); } else { currentScore++; scoreEl.textContent = currentScore; }
+            }, 30);
+            scoreEl.className = 'score';
+            const passRate = (score / 120 * 100).toFixed(1);
+            if (score >= PASS_SCORE) {
+                if (score >= 108) { scoreEl.classList.add('excellent'); scoreMessage.textContent = '🏆 优秀！成绩非常出色！(' + passRate + '%)'; }
+                else { scoreEl.classList.add('good'); scoreMessage.textContent = '✅ 恭喜及格！(' + passRate + '%)'; }
+            } else {
+                scoreEl.classList.add('fail');
+                scoreMessage.textContent = '💪 不及格（' + PASS_SCORE + '分及格），建议复习后重新考核！(' + passRate + '%)';
+            }
+            const moduleResultsEl = document.getElementById('moduleResults');
+            moduleResultsEl.innerHTML = '';
+            for (let i = 1; i <= 6; i++) {
+                const module = moduleResults[i];
+                const percentage = Math.round((module.correct / module.total) * 100);
+                const div = document.createElement('div');
+                div.className = 'module-result';
+                div.innerHTML = '<h4>' + module.name + '</h4><p>正确：' + module.correct + '/' + module.total + ' 题 | 得分率：' + percentage + '%</p>';
+                moduleResultsEl.appendChild(div);
+            }
+            const elapsed = Date.now() - examStartTime;
+            const minutes = Math.floor(elapsed / 60000);
+            const seconds = Math.floor((elapsed % 60000) / 1000);
+            const timeInfo = document.createElement('p');
+            timeInfo.style.marginTop = '20px';
+            timeInfo.style.color = '#666';
+            timeInfo.textContent = '⏱️ 考试用时：' + minutes + '分' + seconds + '秒';
+            document.getElementById('resultDetails').appendChild(timeInfo);
+        }
+        document.addEventListener('keydown', function(e) {
+            if (document.getElementById('questionContainer').classList.contains('active')) {
+                if (e.key === 'ArrowLeft') prevQuestion();
+                else if (e.key === 'ArrowRight') nextQuestion();
+                else if (e.key >= '1' && e.key <= '4') {
+                    const options = ['A', 'B', 'C', 'D'];
+                    selectAnswer(options[parseInt(e.key) - 1]);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
